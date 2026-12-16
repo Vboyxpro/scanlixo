@@ -442,6 +442,7 @@ function showStatus(el, text, type) {
     el.classList.remove("hidden");
 }
 
+
 // PWA Service Worker és Telepítő Banner
 if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
@@ -452,26 +453,37 @@ if ("serviceWorker" in navigator) {
 let deferredPrompt;
 const pwaBanner = document.getElementById("pwa-banner");
 const pwaInstallBtn = document.getElementById("pwa-install-btn");
-Körültekintően használja a kódot.
 const pwaCloseBtn = document.getElementById("pwa-close-btn");
-if (!window.matchMedia("(display-mode: standalone)").matches) {
-pwaBanner.classList.remove("hidden");
+
+if (pwaBanner && !window.matchMedia("(display-mode: standalone)").matches) {
+    pwaBanner.classList.remove("hidden");
 }
+
 window.addEventListener("beforeinstallprompt", (e) => {
-e.preventDefault();
-deferredPrompt = e;
-pwaBanner.classList.remove("hidden");
+    e.preventDefault();
+    deferredPrompt = e;
+    if (pwaBanner) pwaBanner.classList.remove("hidden");
 });
-pwaInstallBtn.addEventListener("click", async () => {
-if (deferredPrompt) {
-deferredPrompt.prompt();
-const { outcome } = await deferredPrompt.userChoice;
-if (outcome === "accepted") pwaBanner.classList.add("hidden");
-deferredPrompt = null;
-} else {
-alert("A telepítéshez kattints a böngésző menüjében a 'Hozzáadás a kezdőképernyőhöz' / 'App telepítése' opcióra!");
+
+if (pwaInstallBtn) {
+    pwaInstallBtn.addEventListener("click", async () => {
+        if (deferredPrompt) {
+            deferredPrompt.prompt();
+            const { outcome } = await deferredPrompt.userChoice;
+            if (outcome === "accepted" && pwaBanner) pwaBanner.classList.add("hidden");
+            deferredPrompt = null;
+        } else {
+            alert("A telepítéshez kattints a böngésző menüjében a Hozzáadás a kezdőképernyőhöz opcióra!");
+        }
+    });
 }
+
+if (pwaCloseBtn) {
+    pwaCloseBtn.addEventListener("click", () => pwaBanner.classList.add("hidden"));
+}
+
+window.addEventListener("appinstalled", () => {
+    if (pwaBanner) pwaBanner.classList.add("hidden");
 });
-pwaCloseBtn.addEventListener("click", () => pwaBanner.classList.add("hidden"));
-window.addEventListener("appinstalled", () => pwaBanner.classList.add("hidden"));
+
 init();
