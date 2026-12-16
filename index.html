@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SCANLIXO | Okos QR Leltár</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0284c7">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://unpkg.com" type="text/javascript"></script>
+</head>
+<body>
+
+<!-- TELEPÍTŐ BANNER -->
+<div id="pwa-banner" class="pwa-banner hidden">
+    <div class="pwa-content">
+        <div class="pwa-left">
+            <img src="https://flaticon.com" alt="SCANLIXO" class="pwa-icon">
+            <div>
+                <h4>SCANLIXO App</h4>
+                <p>Telepítsd a gyors vonalkód/QR olvasáshoz!</p>
+            </div>
+        </div>
+        <div class="pwa-right">
+            <button id="pwa-install-btn" class="pwa-btn">Telepítés</button>
+            <button id="pwa-close-btn" class="pwa-close">✕</button>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <!-- 1. BEJELENTKEZÉS / REGISZTRÁCIÓ -->
+    <div id="auth-screen" class="card auth-card">
+        <div class="brand-header">
+            <h1>📦 SCANLIXO</h1>
+            <p class="subtitle">Intelligens QR & Készletkezelő Rendszer</p>
+        </div>
+
+        <h2 id="auth-title">Bejelentkezés</h2>
+        <form id="auth-form">
+            <input type="email" id="auth-email" placeholder="Céges / Saját e-mail cím" required>
+            <input type="text" id="auth-company" class="hidden" placeholder="Cégnév vagy Leltár neve">
+            <input type="password" id="auth-password" placeholder="Jelszó" required>
+            <button type="submit" id="auth-submit-btn">Belépés</button>
+        </form>
+
+        <div id="auth-msg" class="status-msg hidden"></div>
+
+        <p class="toggle-text">
+            <span id="toggle-prompt">Nincs még fiókod?</span>
+            <strong id="toggle-auth-btn">Regisztráció</strong>
+        </p>
+    </div>
+
+    <!-- 2. FŐ LELTÁR ALKALMAZÁS -->
+    <div id="app-screen" class="hidden">
+        <header class="main-header">
+            <div>
+                <h1 id="secret-logo" title="SCANLIXO">📦 SCANLIXO</h1>
+                <span class="company-badge" id="company-display"></span>
+                <span id="mode-indicator" class="mode-pill">📷 Kamera mód</span>
+            </div>
+            <button id="logout-btn" class="secondary-small-btn">Kilépés</button>
+        </header>
+
+        <!-- REJTETT MENÜ (5 kattintás a logóra) -->
+        <div id="secret-menu" class="card secret-card hidden">
+            <div class="secret-header">
+                <h3>⚙️ Rejtett Rendszerbeállítás</h3>
+                <button id="close-secret-btn" class="close-small">✕</button>
+            </div>
+            <p class="secret-desc">Kapcsold be a Kézi Sorszám Módot, ha kamera helyett a termékek sorszámával (#1, #2...) szeretnél dolgozni.</p>
+            <label class="switch-row">
+                <input type="checkbox" id="manual-mode-toggle">
+                <span><strong>Kézi Sorszám Mód</strong> (Kamera kikapcsolása)</span>
+            </label>
+        </div>
+
+        <!-- BIZTONSÁGI ÉRTESÍTÉS (HA VALAMIBŐL < 10 DB VAN - LEGFELÜL!) -->
+        <div id="low-stock-alert" class="alert-box hidden">
+            <div class="alert-title">🚨 BIZTONSÁGI ÉRTESÍTÉS – Alacsony készlet!</div>
+            <p class="alert-sub">Az alábbi termékekből <strong>10 darabnál kevesebb</strong> maradt:</p>
+            <ul id="low-stock-list" class="alert-list"></ul>
+        </div>
+
+        <!-- NAVIGÁCIÓS FÜLEK -->
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="tab-in">📥 Bevitel</button>
+            <button class="tab-btn" data-tab="tab-out">📤 Kiadás</button>
+            <button class="tab-btn" data-tab="tab-register">➕ Új QR</button>
+        </div>
+
+        <!-- KÖZÖS KAMERA SZKENNER DOBOZ -->
+        <div id="camera-wrapper" class="card camera-card">
+            <div id="reader"></div>
+            <button type="button" id="toggle-cam-btn" class="secondary-btn">📷 Kamera indítása / leállítása</button>
+        </div>
+
+        <!-- 1. FÜL: BEVITEL (+DB) -->
+        <div id="tab-in" class="card tab-content">
+            <h3 class="card-title">📥 Készlet Bevitel (+db)</h3>
+            <form id="form-in">
+                <div class="form-group">
+                    <label id="label-in-code">Beolvasott QR-kód:</label>
+                    <input type="text" id="input-in-code" placeholder="Olvasd be a kódot..." required>
+                </div>
+                <div class="form-group">
+                    <label>Mennyiség hozzáadása (db):</label>
+                    <input type="number" id="input-in-qty" min="1" value="1" required>
+                </div>
+                <button type="submit" id="btn-in" class="btn-success">Bevitel rögzítése</button>
+            </form>
+        </div>
+
+        <!-- 2. FÜL: KIADÁS (-DB) -->
+        <div id="tab-out" class="card tab-content hidden">
+            <h3 class="card-title">📤 Készlet Kiadás (-db)</h3>
+            <form id="form-out">
+                <div class="form-group">
+                    <label id="label-out-code">Beolvasott QR-kód:</label>
+                    <input type="text" id="input-out-code" placeholder="Olvasd be a kódot..." required>
+                </div>
+                <div class="form-group">
+                    <label>Mennyiség kivétele (db):</label>
+                    <input type="number" id="input-out-qty" min="1" value="1" required>
+                </div>
+                <button type="submit" id="btn-out" class="btn-warning">Kiadás rögzítése</button>
+            </form>
+        </div>
+
+        <!-- 3. FÜL: ÚJ TERMÉK RÖGZÍTÉSE QR SZERINT -->
+        <div id="tab-register" class="card tab-content hidden">
+            <h3 class="card-title">➕ Új termék tanítása a rendszernek</h3>
+            <form id="form-reg">
+                <div class="form-group">
+                    <label>QR-kód (olvasd be kamerával):</label>
+                    <input type="text" id="input-reg-code" placeholder="QR-kód tartalma..." required>
+                </div>
+                <div class="form-group">
+                    <label>Termék pontos neve:</label>
+                    <input type="text" id="input-reg-name" placeholder="pl. Csavarhúzó készlet" required>
+                </div>
+                <div class="form-group">
+                    <label>Kezdő darabszám (db):</label>
+                    <input type="number" id="input-reg-qty" min="0" value="10" required>
+                </div>
+                <button type="submit" id="btn-reg">Termék mentése a leltárba</button>
+            </form>
+        </div>
+
+        <!-- VISSZAJELZŐ ÜZENET -->
+        <div id="action-msg" class="status-msg hidden"></div>
+
+        <!-- ÉLŐ LELTÁR LISTA + SZŰRŐ ÉS KERESŐ -->
+        <div class="card inventory-card">
+            <div class="inventory-header">
+                <h3 class="card-title" style="margin:0;">📋 Aktuális Leltár</h3>
+                <select id="sort-select" class="sort-dropdown">
+                    <option value="sorszam">Rendezés: #Sorszám</option>
+                    <option value="abc">Rendezés: ABC (A-Z)</option>
+                    <option value="qty_asc">Rendezés: Darabszám (növekvő)</option>
+                </select>
+            </div>
+            <input type="text" id="search-input" class="search-box" placeholder="🔍 Keresés név, #sorszám vagy QR alapján...">
+            <div id="inventory-list" class="inventory-list">
+                <p class="muted-text">Leltár betöltése...</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
